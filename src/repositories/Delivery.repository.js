@@ -8,6 +8,8 @@ class DeliveryRepository {
   findOrderById(id) { return mongoose.model('Order').findById(id); }
   findCourierById(id) { return mongoose.model('User').findById(id); }
   create(data) { return Delivery.create(data); }
+  update(id, data) { return Delivery.findByIdAndUpdate(id, { $set: data }, { new: true, runValidators: true }).populate('order').populate('courier', 'name email role'); }
+  deleteById(id) { return Delivery.findByIdAndDelete(id); }
   addProof(id, metadata) { return Delivery.findByIdAndUpdate(id, { proof: metadata }, { new: true }).populate('order'); }
   insertMany(data) { return Delivery.insertMany(data); }
   deleteAll() { return Delivery.deleteMany({}); }

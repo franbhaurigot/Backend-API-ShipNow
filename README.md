@@ -73,11 +73,23 @@ GET /api/deliveries?status=DELIVERED
 
 Las respuestas de usuarios, pedidos y entregas incluyen un objeto `pagination` con el total de registros que coinciden con los filtros y las páginas disponibles. Si los valores de paginación no son válidos, la API responde con HTTP 400.
 
+## Entregas y seguimiento
+
+- `GET /api/deliveries`: listar y filtrar entregas.
+- `POST /api/deliveries`: crear una entrega para un pedido existente.
+- `GET /api/deliveries/:id`: consultar una entrega.
+- `PATCH /api/deliveries/:id`: actualizar su estado o asignar/quitar un repartidor.
+- `DELETE /api/deliveries/:id`: eliminar una entrega.
+- `GET /api/deliveries/:id/tracking`: consultar el estado, pedido, repartidor y comprobante asociados.
+- `POST /api/deliveries/:id/proof`: adjuntar un comprobante.
+
+El seguimiento expone el estado actual de la entrega y sus datos relacionados; no representa un historial geográfico ni un registro de eventos en tiempo real.
+
 ## Archivos
 
 Los documentos de usuarios y los comprobantes de entrega se reciben con Multer. Se permiten PDF, PNG y JPG/JPEG, con un tamaño máximo de 5 MB.
 
-Por defecto, los archivos se guardan fuera de la carpeta del proyecto, en `../shipnow-uploads/`. La ubicación se puede cambiar con `UPLOAD_DIR`. En Docker se usa el volumen `uploads_data`. MongoDB guarda los metadatos del archivo.
+Por defecto, los archivos se guardan fuera de la carpeta del proyecto, en `../shipnow-uploads/`. La ubicación se puede cambiar con `UPLOAD_DIR`. En Docker se usa el volumen `uploads_data`. MongoDB guarda los metadatos del archivo. Los logs se escriben en `logs/combined.log` y `logs/error.log`; la salida por consola se habilita únicamente en desarrollo.
 
 Para esta entrega se propone conservar los documentos de usuario hasta 365 días desde la carga y los comprobantes hasta 90 días después de que la entrega figure como entregada. La eliminación debe realizarse mediante una tarea de mantenimiento: todavía no está automatizada. En un entorno real también habría que definir backups y evaluar almacenamiento externo.
 

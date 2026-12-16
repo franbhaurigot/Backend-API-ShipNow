@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import mongoose from 'mongoose';
 import { ROLES, ORDER_STATUS, ORDER_PRIORITY, DELIVERY_STATUS } from '../constants/index.js';
 import userRepo from '../repositories/User.repository.js';
 import productRepo from '../repositories/Product.repository.js';
@@ -17,29 +18,51 @@ class MockService {
   users(rawQty) {
     const qty = quantity(rawQty);
     return Array.from({ length: qty }, (_, i) => ({
+      _id: new mongoose.Types.ObjectId(),
       name: faker.person.fullName(),
       email: `mock-${Date.now()}-${i}-${faker.string.alphanumeric(5).toLowerCase()}@test.com`,
       password: 'Test1234!',
       role: i % 4 === 0 ? ROLES.COURIER : ROLES.USER,
-      phone: faker.phone.number()
+      phone: faker.phone.number(),
+      documents: [],
+      createdAt: new Date(),
+      updatedAt: new Date()
     }));
   }
+
   orders(rawQty) {
     const qty = quantity(rawQty);
-    return Array.from({ length: qty }, () => ({
-      code: `MOCK-${faker.string.alphanumeric(10).toUpperCase()}`,
-      user: null,
-      items: [],
-      total: 0,
-      status: faker.helpers.arrayElement(Object.values(ORDER_STATUS)),
-      priority: faker.helpers.arrayElement(Object.values(ORDER_PRIORITY)),
-      destination: faker.location.streetAddress()
-    }));
+    return Array.from({ length: qty }, () => {
+      const unitPrice = Number(faker.commerce.price({ min: 100, max: 10000, dec: 2 }));
+      const itemQuantity = faker.number.int({ min: 1, max: 5 });
+      return {
+        _id: new mongoose.Types.ObjectId(),
+        code: `MOCK-${faker.string.alphanumeric(10).toUpperCase()}`,
+        user: new mongoose.Types.ObjectId(),
+        items: [{ product: new mongoose.Types.ObjectId(), quantity: itemQuantity, unitPrice }],
+        total: unitPrice * itemQuantity,
+        status: faker.helpers.arrayElement(Object.values(ORDER_STATUS)),
+        priority: faker.helpers.arrayElement(Object.values(ORDER_PRIORITY)),
+        destination: faker.location.streetAddress(),
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+    });
   }
+
   deliveries(rawQty) {
     const qty = quantity(rawQty);
-    return Array.from({ length: qty }, () => ({ order: null, courier: null, status: DELIVERY_STATUS.PENDING }));
+    return Array.from({ length: qty }, () => ({
+      _id: new mongoose.Types.ObjectId(),
+      order: new mongoose.Types.ObjectId(),
+      courier: faker.helpers.maybe(() => new mongoose.Types.ObjectId(), { probability: 0.7 }) ?? null,
+      status: faker.helpers.arrayElement(Object.values(DELIVERY_STATUS)),
+      proof: null,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }));
   }
+
   async seed(rawQty) {
     const qty = quantity(rawQty);
     const stamp = `${Date.now()}-${faker.string.alphanumeric(4)}`;
@@ -63,11 +86,10 @@ class MockService {
     })));
     const orders = await orderRepo.insertMany(Array.from({ length: qty }, (_, i) => {
       const product = products[i];
-      const count = 1;
       return {
         code: `SEED-${stamp}-${i}`,
         user: users[i]._id,
-        items: [{ product: product._id, quantity: count, unitPrice: product.price }],
+        items: [{ product: product._id, quantity: 1, unitPrice: product.price }],
         total: product.price,
         status: faker.helpers.arrayElement(Object.values(ORDER_STATUS)),
         priority: faker.helpers.arrayElement(Object.values(ORDER_PRIORITY)),
@@ -80,8 +102,11 @@ class MockService {
       status: DELIVERY_STATUS.ASSIGNED
     })));
     logger.info(`Seed generado: ${users.length} usuarios, ${couriers.length} repartidores, ${products.length} productos, ${orders.length} pedidos y ${deliveries.length} entregas`);
-    return { insertados: users.length + couriers.length + products.length + orders.length + deliveries.length,
-      colecciones: { usuarios: users.length, repartidores: couriers.length, productos: products.length, pedidos: orders.length, entregas: deliveries.length } };
+    return {
+      insertados: users.length + couriers.length + products.length + orders.length + deliveries.length,
+      colecciones: { usuarios: users.length, repartidores: couriers.length, productos: products.length, pedidos: orders.length, entregas: deliveries.length }
+    };
   }
 }
+
 export default new MockService();

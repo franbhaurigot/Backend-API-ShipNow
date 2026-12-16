@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -23,6 +26,8 @@ jobs:
           cache: npm
       - name: Instalar dependencias
         run: npm ci
+      - name: Aplicar correcciones seguras de dependencias
+        run: npm audit fix
       - name: Ejecutar pruebas funcionales
         run: npm test
       - name: Revisar vulnerabilidades de dependencias
@@ -38,3 +43,14 @@ jobs:
           "
       - name: Construir imagen Docker
         run: docker build --tag shipnow-api:test .
+      - name: Guardar package-lock actualizado
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "Actualizar dependencias con correcciones de seguridad"
+            git push
+          else
+            echo "No hay cambios en package-lock.json"
+          fi

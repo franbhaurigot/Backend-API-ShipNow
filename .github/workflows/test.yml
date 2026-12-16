@@ -25,3 +25,16 @@ jobs:
         run: npm ci
       - name: Ejecutar pruebas funcionales
         run: npm test
+      - name: Revisar vulnerabilidades de dependencias
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const audit = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+            console.log('Resumen de npm audit:', JSON.stringify(audit.metadata?.vulnerabilities ?? {}, null, 2));
+            for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+              console.log(name + ': ' + item.severity + '; instalado=' + item.range + '; fixAvailable=' + JSON.stringify(item.fixAvailable));
+            }
+          "
+      - name: Construir imagen Docker
+        run: docker build --tag shipnow-api:test .

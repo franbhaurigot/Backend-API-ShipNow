@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,20 +24,26 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - name: Actualizar lockfile con versiones corregidas
+        run: npm install --package-lock-only --ignore-scripts
       - name: Instalar dependencias
         run: npm ci
+      - name: Aplicar correcciones transitivas compatibles
+        run: npm audit fix || true
       - name: Ejecutar pruebas funcionales
         run: npm test
-      - name: Auditar dependencias (informe)
-        run: |
-          npm audit --json > npm-audit.json || true
-          node --input-type=module -e "
-            import fs from 'node:fs';
-            const audit = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
-            console.log('Resumen de npm audit:', JSON.stringify(audit.metadata?.vulnerabilities ?? {}, null, 2));
-            for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
-              console.log(name + ': ' + item.severity + '; rango=' + item.range + '; fixAvailable=' + JSON.stringify(item.fixAvailable));
-            }
-          "
+      - name: Verificar auditoría de seguridad
+        run: npm audit --audit-level=low
       - name: Construir imagen Docker
         run: docker build --tag shipnow-api:test .
+      - name: Guardar package-lock actualizado
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "Actualizar lockfile con dependencias seguras"
+            git push
+          else
+            echo "El package-lock.json ya está actualizado"
+          fi

@@ -9,6 +9,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      PORT: 3000
+      MONGODB_URI: mongodb://127.0.0.1:27017/shipnow-test
     steps:
       - name: Obtener el código
         uses: actions/checkout@v4

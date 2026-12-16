@@ -1,16 +1,10 @@
-# Etapa de dependencias completas para instalación reproducible
-FROM node:20-alpine AS dependencies
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-
-# Dependencias de producción aisladas
+# Instalación de dependencias de producción
 FROM node:20-alpine AS production-dependencies
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-# Imagen final mínima
+# Imagen final sin herramientas ni dependencias de desarrollo
 FROM node:20-alpine AS runtime
 ENV NODE_ENV=production \
     UPLOAD_DIR=/app/uploads

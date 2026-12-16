@@ -39,7 +39,7 @@ const options = {
       '/api/orders/{id}/status': { patch: { tags: ['Orders'], summary: 'Actualizar estado del pedido', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['status'], properties: { status: { type: 'string', enum: ['PENDING', 'CONFIRMED', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED'] } } } } } }, responses: { '200': { description: 'Estado actualizado' }, '400': { description: 'Estado inválido' }, '404': { description: 'Pedido no encontrado' } } } },
       '/api/deliveries': {
         get: { tags: ['Deliveries'], summary: 'Listar y filtrar entregas', parameters: [...paginationParameters, queryParameter('status', { type: 'string', enum: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'DELIVERED', 'FAILED'] }), queryParameter('courier'), queryParameter('order')], responses: { '200': { description: 'Listado filtrado' }, '400': { description: 'Filtro o paginación inválidos' } } },
-        post: { tags: ['Deliveries'], summary: 'Crear entrega', requestBody: { required: true, content: { 'application/json': { schema: { '$ref': '#/components/schemas/Delivery' } } } }, responses: { '201': { description: 'Creada' }, '404': { description: 'Pedido no encontrado' } } }
+        post: { tags: ['Deliveries'], summary: 'Crear entrega', requestBody: { required: true, content: { 'application/json': { schema: { '$ref': '#/components/schemas/Envio' } } } }, responses: { '201': { description: 'Creada' }, '404': { description: 'Pedido no encontrado' } } }
       },
       '/api/deliveries/{id}': {
         get: { tags: ['Deliveries'], summary: 'Consultar entrega', parameters: [{ in: 'path', name: 'id', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Entrega' }, '404': { description: 'No encontrada' } } },
@@ -63,7 +63,8 @@ const options = {
         User: { type: 'object', required: ['name', 'email', 'password'], properties: { name: { type: 'string' }, email: { type: 'string', format: 'email' }, password: { type: 'string' }, role: { type: 'string', enum: ['ADMIN', 'USER', 'COURIER'] } } },
         Product: { type: 'object', required: ['name', 'price', 'stock'], properties: { name: { type: 'string' }, price: { type: 'number' }, stock: { type: 'integer' }, status: { type: 'string', enum: ['AVAILABLE', 'OUT_OF_STOCK'] } } },
         Order: { type: 'object', required: ['user', 'items', 'destination'], properties: { user: { type: 'string' }, items: { type: 'array', items: { type: 'object', properties: { product: { type: 'string' }, quantity: { type: 'integer' } } } }, destination: { type: 'string' }, priority: { type: 'string', enum: ['LOW', 'NORMAL', 'HIGH'] } } },
-        Delivery: { type: 'object', required: ['order'], properties: { order: { type: 'string' }, courier: { type: 'string' }, status: { type: 'string' } } }
+        Delivery: { type: 'object', required: ['order'], properties: { order: { type: 'string' }, courier: { type: 'string' }, status: { type: 'string' } } },
+        Envio: { type: 'object', required: ['order'], properties: { order: { type: 'string' }, courier: { type: 'string', nullable: true }, status: { type: 'string', enum: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'DELIVERED', 'FAILED'] } } }
       }
     }
   },
